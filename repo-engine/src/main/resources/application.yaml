@@ -2,23 +2,38 @@ spring:
   application:
     name: repo-engine
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/repo_engine}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: RepoPool
   jpa:
-    open-in-view: false
     hibernate:
       ddl-auto: none
-    properties:
-      hibernate:
-        default_schema: auth
-
+      show-sql: false
+      open-in-view: false
+      properties:
+        hibernate:
+          dialect: org.hibernate.dialect.PostgreSQLDialect
+          format_sql: false
+          use_sql_comments: true
+  # Flyway Migration Configuration
   flyway:
     enabled: true
-    schemas: auth
-    default-schema: auth
-    locations: classpath:db/migration
-
+    locations:
+      - classpath:db/migration
+    table: flyway_schema_history
+    baseline-on-migrate: true
+    baseline-version: 1
+    validate-on-migrate: true
+    clean-disabled: true
+    out-of-order: false
   security:
     oauth2:
       client:
@@ -29,33 +44,32 @@ spring:
             scope:
               - read:user
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-
 security:
   token:
-    issuer: ${JWT_ISSUER:repo-engine}
+    issuer: repo-engine
   access-token:
-    expiration: ${JWT_ACCESS_EXPIRATION:PT15M}
+    expiration: PT15M
   refresh-token:
-    expiration: ${JWT_REFRESH_EXPIRATION:P14D}
+    expiration: P14D
     cleanup:
-      enabled: ${REFRESH_TOKEN_CLEANUP_ENABLED:true}
-      cron: ${REFRESH_TOKEN_CLEANUP_CRON:0 0 */6 * * *}
-      retention: ${REFRESH_TOKEN_CLEANUP_RETENTION:P7D}
+      enabled: true
+      cron: 0 0 */6 * * *
+      retention: P7D
   keys:
-    private-key-path: ${JWT_PRIVATE_KEY_PATH}
-    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+    private-key-path: ${PRIVATE_KEY_PATH}
+    public-key-path: ${PUBLIC_KEY_PATH}
   crypto:
     token-encryptor-password: ${TOKEN_ENCRYPTOR_PASSWORD}
     token-encryptor-salt: ${TOKEN_ENCRYPTOR_SALT}
   cookie:
     name:
-      access-token-name: ${ACCESS_TOKEN_COOKIE_NAME:access_token}
-      refresh-token-name: ${REFRESH_TOKEN_COOKIE_NAME:refresh_token}
-      oauth2-auth-request-name: ${OAUTH2_AUTH_REQUEST_COOKIE_NAME:oauth2_auth_request}
+      access-token-name: access_token
+      refresh-token-name: refresh_token
+      oauth2-auth-request-name: oauth2_auth_request
     cookie-http-only: true
-    cookie-secure: ${COOKIE_SECURE:true}
-    cookie-domain: ${COOKIE_DOMAIN:}
-    cookie-same-site: ${COOKIE_SAME_SITE:Lax}
+    cookie-secure: false
+    cookie-domain: localhost
+    cookie-same-site: Lax
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
     allowed-methods:

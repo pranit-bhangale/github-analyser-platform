@@ -15,7 +15,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public final class GitHubApiClientImpl implements GitHubApiClient {
+public class GitHubApiClientImpl implements GitHubApiClient {
 
     public static final String API_BASE_URL = "https://api.github.com";
 

@@ -2,6 +2,7 @@ package org.github.engine.auth.internal.job;
 
 import lombok.extern.slf4j.Slf4j;
 import org.github.engine.auth.application.service.AuthSessionService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -29,6 +30,7 @@ public class RefreshTokenCleanupJob {
     private final Duration retention;
     private final Clock clock;
 
+    @Autowired
     public RefreshTokenCleanupJob(
             final AuthSessionService authSessionService,
             @Value("${security.refresh-token.cleanup.retention:P7D}") final Duration retention

@@ -5,6 +5,7 @@ import org.github.engine.auth.entity.User;
 import org.github.engine.auth.internal.utility.KeyLoader;
 import org.github.engine.auth.model.TokenPair;
 import org.github.engine.shared.properties.TokenProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -24,6 +25,7 @@ public class JwtTokenService {
     private final TokenProperties tokenProperties;
     private final Clock clock;
 
+    @Autowired
     public JwtTokenService(final KeyLoader.KeyPair keyPair, final TokenProperties tokenProperties) {
         this(keyPair, tokenProperties, Clock.systemUTC());
     }
