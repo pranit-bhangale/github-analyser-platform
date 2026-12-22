@@ -4,12 +4,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.github.engine.auth.api.UserAuthenticatedEvent;
 import org.github.engine.auth.application.service.AuthSessionService;
 import org.github.engine.auth.internal.security.CookieService;
 import org.github.engine.auth.model.TokenPair;
 import org.github.engine.auth.model.UserDetail;
 import org.github.engine.shared.properties.Oauth2UrlProperties;
 import org.jspecify.annotations.NullMarked;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Set;
 
 /**
@@ -42,6 +45,7 @@ public class OAuth2AuthenticationHandler implements AuthenticationSuccessHandler
     private final AuthSessionService authSessionService;
     private final CookieService cookieService;
     private final Oauth2UrlProperties oauth2UrlProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public void onAuthenticationSuccess(
@@ -58,6 +62,12 @@ public class OAuth2AuthenticationHandler implements AuthenticationSuccessHandler
         final String ipAddress = request.getRemoteAddr();
         final TokenPair tokenPair = authSessionService.issueNewSession(userDetail.id(), userAgent, ipAddress);
         cookieService.attachTokenPair(response, tokenPair);
+        eventPublisher.publishEvent(UserAuthenticatedEvent.builder()
+                .userId(userDetail.id())
+                .githubId(userDetail.githubId())
+                .githubUsername(userDetail.githubUsername())
+                .occurredAt(Instant.now())
+                .build());
         log.info("GitHub OAuth2 login completed and JWT cookies issued. userId: {}", userDetail.id());
         response.sendRedirect(oauth2UrlProperties.success());
     }

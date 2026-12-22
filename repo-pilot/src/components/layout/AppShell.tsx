@@ -129,7 +129,7 @@ export function AppShell() {
           <div className="flex items-center justify-between px-2 py-1">
             <span className="flex items-center gap-1.5">
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-              <span>HttpOnly Auth</span>
+              <span>Oauth2 Auth</span>
             </span>
             <Badge variant="secondary" className="px-1.5 py-0 text-[9px]">
               {user?.role ?? 'USER'}

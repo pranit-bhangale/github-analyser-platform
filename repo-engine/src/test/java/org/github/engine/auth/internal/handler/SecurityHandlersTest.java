@@ -1,5 +1,6 @@
 package org.github.engine.auth.internal.handler;
 
+import org.github.engine.auth.api.UserAuthenticatedEvent;
 import org.github.engine.auth.application.service.AuthSessionService;
 import org.github.engine.auth.internal.security.CookieService;
 import org.github.engine.auth.model.Role;
@@ -8,8 +9,10 @@ import org.github.engine.auth.model.UserDetail;
 import org.github.engine.shared.properties.Oauth2UrlProperties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -39,6 +42,9 @@ class SecurityHandlersTest {
     @Mock
     private CookieService cookieService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private final Oauth2UrlProperties urlProperties = Oauth2UrlProperties.builder()
             .success("http://localhost:3000/auth/callback")
             .failure("http://localhost:3000/auth/failure")
@@ -67,7 +73,7 @@ class SecurityHandlersTest {
     @Test
     void oauth2HandlerIssuesCookiesOnSuccessAndSanitizesFailureCode() throws Exception {
         final OAuth2AuthenticationHandler handler = new OAuth2AuthenticationHandler(
-                authSessionService, cookieService, urlProperties
+                authSessionService, cookieService, urlProperties, eventPublisher
         );
         final UUID userId = UUID.randomUUID();
         final UserDetail principal = UserDetail.builder()
@@ -95,6 +101,11 @@ class SecurityHandlersTest {
                 UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.authorities())
         );
         verify(cookieService).attachTokenPair(successResp, pair);
+        final ArgumentCaptor<UserAuthenticatedEvent> eventCaptor =
+                ArgumentCaptor.forClass(UserAuthenticatedEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().userId()).isEqualTo(userId);
+        assertThat(eventCaptor.getValue().githubUsername()).isEqualTo("octo");
         assertThat(successResp.getRedirectedUrl()).isEqualTo("http://localhost:3000/auth/callback");
 
         final MockHttpServletResponse knownFailResp = new MockHttpServletResponse();

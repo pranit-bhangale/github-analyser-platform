@@ -1,6 +1,6 @@
 @ApplicationModule(
         displayName = "Source",
-        allowedDependencies = {"shared"}
+        allowedDependencies = {"shared", "auth::api", "client::api", "sse::api"}
 )
 package org.github.engine.source;
 

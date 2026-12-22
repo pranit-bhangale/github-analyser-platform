@@ -50,6 +50,7 @@ spring:
             client-secret: ${GITHUB_CLIENT_SECRET}
             scope:
               - read:user
+              - repo
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
 security:
   token:
@@ -102,4 +103,15 @@ sse:
   heartbeat-interval: 15000   # milliseconds
   max-duration: 30m
   default-mode: buffered      # buffered or strict; ?mode= overrides it
+
+app:
+  github:
+    api-delay-ms: 50
+  source:
+    sync:
+      page-size: 25
+      stale-after: PT5M
+      max-repos: 1000
+      subscriber-queue-capacity: 256
+      stream-emit-delay: PT1S
 
