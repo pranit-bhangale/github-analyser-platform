@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,5 +47,26 @@ class GlobalExceptionHandlerTest {
         assertThat(runtime.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(runtime.getBody().code()).isEqualTo("INTERNAL_SERVER_ERROR");
         assertThat(runtime.getBody().message()).doesNotContain("internal detail");
+    }
+
+    @Test
+    void preservesStatusAndReasonForResponseStatusException() {
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/stream");
+
+        final ResponseEntity<ApiErrorResponse> badRequest = handler.handleResponseStatusException(
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, "mode must be buffered or strict"),
+                request
+        );
+        assertThat(badRequest.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(badRequest.getBody()).isNotNull();
+        assertThat(badRequest.getBody().message()).isEqualTo("mode must be buffered or strict");
+
+        final ResponseEntity<ApiErrorResponse> unavailable = handler.handleResponseStatusException(
+                new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Too many streams"),
+                request
+        );
+        assertThat(unavailable.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(unavailable.getBody()).isNotNull();
+        assertThat(unavailable.getBody().message()).isEqualTo("Too many streams");
     }
 }

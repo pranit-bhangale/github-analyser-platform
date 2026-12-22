@@ -19,6 +19,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.LinkedHashMap;
@@ -194,6 +195,21 @@ public class GlobalExceptionHandler {
                 "The resource was modified by another request. Please retry.",
                 request
         );
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatusException(
+            final ResponseStatusException ex, final HttpServletRequest request
+    ) {
+        final HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        final HttpStatus resolved = status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
+        final String message = ex.getReason() != null ? ex.getReason() : resolved.getReasonPhrase();
+        if (resolved.is5xxServerError()) {
+            log.warn("HTTP {} on {}: {}", resolved.value(), request.getRequestURI(), message);
+        } else {
+            log.debug("HTTP {} on {}: {}", resolved.value(), request.getRequestURI(), message);
+        }
+        return build(resolved, resolved.name(), message, request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

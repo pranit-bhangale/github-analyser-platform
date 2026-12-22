@@ -5,6 +5,7 @@ import org.jspecify.annotations.NullMarked;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.crypto.encrypt.AesGcmBytesEncryptor;
 import org.springframework.security.crypto.encrypt.TextEncryptor;
@@ -13,9 +14,12 @@ import org.springframework.web.client.RestClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 @Configuration
 @EnableScheduling
+@EnableAsync
 public class BeanConfiguration {
 
     @Bean
@@ -43,5 +47,19 @@ public class BeanConfiguration {
                 return new String(encryptor.decrypt(HexFormat.of().parseHex(encryptedText)), StandardCharsets.UTF_8);
             }
         };
+    }
+
+    @Bean(name = "syncExecutor")
+    public Executor syncExecutor() {
+        return Executors.newThreadPerTaskExecutor(Thread.ofVirtual()
+                .name("repository-sync-", 0)
+                .factory());
+    }
+
+    @Bean(name = "indexingExecutor")
+    public Executor indexingExecutor() {
+        return Executors.newThreadPerTaskExecutor(Thread.ofVirtual()
+                .name("indexing-", 0)
+                .factory());
     }
 }
